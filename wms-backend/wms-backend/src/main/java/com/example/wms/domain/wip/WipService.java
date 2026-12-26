@@ -3,6 +3,7 @@ package com.example.wms.domain.wip;
 import com.example.wms.domain.item.Item;
 import com.example.wms.domain.item.ItemKind;
 import com.example.wms.domain.item.ItemService;
+import com.example.wms.domain.shipment.ShipmentLineRepository;
 import com.example.wms.domain.stock.*;
 import com.example.wms.global.common.*;
 import com.example.wms.global.error.BusinessException;
@@ -20,6 +21,7 @@ public class WipService {
     private final ItemService itemService;
     private final StockMover mover;
     private final WipLotRepository wipRepository;
+    private final ShipmentLineRepository shipmentLines;
 
     public record Response(String itemCode, String itemName, LocalDate expiryDate, BigDecimal qty, String qtyLabel) {}
 
@@ -37,8 +39,10 @@ public class WipService {
         BigDecimal qty = item.toBaseQty(packQty, true);
         if (qty.signum() <= 0) throw new BusinessException("0보다 큰 수량을 입력하세요");
         LotSelection selection = LotSelection.parse(lot);
-        if (selection.isAuto()) mover.requireUsable(item, qty);
-        else if (Expiry.isExpired(selection.expiryDate())) {
+        if (mover.usableQty(item).subtract(shipmentLines.reserved(item, null)).compareTo(qty) < 0) {
+            throw new BusinessException("출고 예약분을 제외한 재고가 부족합니다");
+        }
+        if (!selection.isAuto() && Expiry.isExpired(selection.expiryDate())) {
             throw new BusinessException("유통기한이 지난 재고는 보낼 수 없습니다");
         }
         for (LotQty part : mover.decrease(item, qty, selection, true, MovementType.WIP_SEND, zone, "")) {

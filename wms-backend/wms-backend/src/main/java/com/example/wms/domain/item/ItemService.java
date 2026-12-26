@@ -59,6 +59,9 @@ public class ItemService {
 
     public ItemDto.Response setPack(String code, ItemDto.Pack req) {
         Item item = lock(code);
+        if (req.caseQty() == 0 && bomRepository.existsCaseBasis(item.getId())) {
+            throw new BusinessException("CASE 기준 BOM이 있어 케이스를 없앨 수 없습니다");
+        }
         item.setPack(req.caseQty(), req.boxQty(), req.palletQty());
         return ItemDto.Response.from(item);
     }

@@ -10,7 +10,7 @@ import WipTable from '../wip/WipTable';
 
 export default function ProductionPage() {
   const dispatch = useDispatch();
-  const { boms, capacity, productions } = useSelector((s) => s.data);
+  const { boms, productions } = useSelector((s) => s.data);
   const select = useItemSelect((i) => boms.some((b) => b.active && b.parentCode === i.code));
   const { run, busy } = useAction();
   const [qty, setQty] = useState(EMPTY_QTY);
@@ -36,9 +36,6 @@ export default function ProductionPage() {
 
   return (
     <>
-      <h2>생산 가능 수량</h2>
-      <Table head={['품목', '지금 재고로', '반제품까지 만들면']}
-        rows={capacity.map((c) => ({ key: c.itemCode, cells: [c.itemName, c.nowLabel, c.totalLabel] }))} />
       <h2>생산 완료 처리</h2>
       <form className="row" onSubmit={complete}>
         <ItemSelect {...select} setCode={(c) => { select.setCode(c); reset(); }} />

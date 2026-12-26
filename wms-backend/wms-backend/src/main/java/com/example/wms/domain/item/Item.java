@@ -64,6 +64,16 @@ public class Item {
         return new long[]{box * palletQty, box, caseQty, 1};
     }
 
+    /** 기준 단위 하나가 몇 개인지. 0 = 이 품목에 없는 단위 */
+    public long unitSize(BaseUnit unit) {
+        return switch (unit) {
+            case EA -> 1;
+            case CASE -> sizes()[2];
+            case BOX -> sizes()[1];
+            case PALLET -> sizes()[0];
+        };
+    }
+
     /** 입고·출고 등은 정수만, 실사는 소수 허용(wholeOnly=false) */
     public BigDecimal toBaseQty(PackQty pack, boolean wholeOnly) {
         long[] sizes = sizes();
@@ -78,7 +88,7 @@ public class Item {
             if (sizes[i] == 0) throw new BusinessException("포장 단위가 없는 품목은 개 칸에 입력하세요");
             total = total.add(n.multiply(BigDecimal.valueOf(sizes[i])));
         }
-        return total.setScale(3, RoundingMode.HALF_UP);
+        return total.setScale(4, RoundingMode.HALF_UP);
     }
 
     /** 예: "2파레트 3박스 5개" */

@@ -8,7 +8,6 @@ import com.example.wms.global.common.Expiry;
 import com.example.wms.global.common.Zone;
 import com.example.wms.global.error.BusinessException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +40,7 @@ public class ProductionService {
         BigDecimal fresh = qty.subtract(reuse);
         var needs = bom.getLines().stream().map(line -> {
             Item material = line.getChild();
-            BigDecimal required = required(line, fresh);
+            BigDecimal required = line.required(item, fresh);
             BigDecimal usable = mover.usableQty(material);
             return new ProductionDto.Need(material.getCode(), material.getName(), required, usable,
                     required.subtract(usable).max(BigDecimal.ZERO));
@@ -70,7 +69,7 @@ public class ProductionService {
         Production production = new Production(target, bom, qty, reuse, expiry);
         String memo = "BOM v" + bom.getVersion();
         for (BomLine line : bom.getLines()) {
-            BigDecimal required = required(line, fresh);
+            BigDecimal required = line.required(target, fresh);
             if (required.signum() == 0) continue;
             Item material = line.getChild();
             mover.requireUsable(material, required);
@@ -112,14 +111,43 @@ public class ProductionService {
                 .map(bom -> {
                     Item item = bom.getParent();
                     long now = bom.getLines().stream()
-                            .mapToLong(l -> usable.get(l.getChild().getId())
-                                    .divide(l.getQty(), 0, RoundingMode.FLOOR).longValue())
+                            .mapToLong(l -> l.producible(item, usable.get(l.getChild().getId())))
                             .min().orElse(0);
                     long total = maxProducible(bom, usable, boms);
                     return new ProductionDto.Capacity(item.getCode(), item.getName(),
                             now, item.format(BigDecimal.valueOf(now)),
                             total, item.format(BigDecimal.valueOf(total)));
                 }).toList();
+    }
+
+    /** 원하는 수량을 만들 때 단계별 필요량과 부족분 */
+    @Transactional(readOnly = true)
+    public List<ProductionDto.SimRow> simulateRows(ProductionDto.Simulate req) {
+        Item item = find(req.itemCode());
+        activeBom(item);
+        BigDecimal qty = item.toBaseQty(req.qty(), true);
+        Map<Long, Bom> boms = bomService.activeByParentId();
+        var usable = new HashMap<Long, BigDecimal>();
+        itemRepository.findAll().forEach(i -> usable.put(i.getId(), mover.usableQty(i)));
+        var rows = new ArrayList<ProductionDto.SimRow>();
+        collect(boms.get(item.getId()), qty, 0, usable, boms, rows);
+        return rows;
+    }
+
+    private void collect(Bom bom, BigDecimal n, int depth, Map<Long, BigDecimal> stock, Map<Long, Bom> boms,
+                         List<ProductionDto.SimRow> rows) {
+        for (BomLine line : bom.getLines()) {
+            Item child = line.getChild();
+            BigDecimal need = line.required(bom.getParent(), n);
+            BigDecimal have = stock.get(child.getId());
+            BigDecimal use = have.min(need);
+            BigDecimal shortage = need.subtract(use);
+            stock.put(child.getId(), have.subtract(use));
+            rows.add(new ProductionDto.SimRow(depth, child.getCode(), child.getName(), child.getUnit(),
+                    need, have, shortage));
+            Bom sub = boms.get(child.getId());
+            if (shortage.signum() > 0 && sub != null) collect(sub, shortage, depth + 1, stock, boms, rows);
+        }
     }
 
     /** 반제품까지 만든다고 가정하고 이분 탐색 (상한 약 1천만) */
@@ -137,7 +165,7 @@ public class ProductionService {
     private boolean simulate(Bom bom, BigDecimal n, Map<Long, BigDecimal> stock, Map<Long, Bom> boms) {
         for (BomLine line : bom.getLines()) {
             Long id = line.getChild().getId();
-            BigDecimal need = line.getQty().multiply(n);
+            BigDecimal need = line.required(bom.getParent(), n);
             BigDecimal use = stock.get(id).min(need);
             stock.put(id, stock.get(id).subtract(use));
             BigDecimal shortage = need.subtract(use);
@@ -173,9 +201,5 @@ public class ProductionService {
         BigDecimal qty = item.toBaseQty(req.qty(), true);
         if (qty.signum() <= 0) throw new BusinessException("품목과 0보다 큰 수량을 입력하세요");
         return qty;
-    }
-
-    private BigDecimal required(BomLine line, BigDecimal fresh) {
-        return line.getQty().multiply(fresh).setScale(3, RoundingMode.HALF_UP);
     }
 }

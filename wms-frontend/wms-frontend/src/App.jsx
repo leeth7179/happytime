@@ -11,10 +11,20 @@ import ProductionPage from './features/production/ProductionPage';
 import ShipmentPage from './features/shipment/ShipmentPage';
 import AdjustPage from './features/stock/AdjustPage';
 import HistoryPage from './features/stock/HistoryPage';
+import StockPage from './features/stock/StockPage';
 import InboundPage from './features/stock/InboundPage';
 import SendPage from './features/wip/SendPage';
 
+const GROUPS = {
+  '재고': ['재고 조회', '대시보드', '실사 조정'],
+  '입출고': ['입고', '생산구역 반출', '출고'],
+  '생산': ['생산', 'BOM'],
+  '품목': ['품목'],
+  '이력': ['수불 이력'],
+};
+
 const PAGES = {
+  '재고 조회': StockPage,
   '대시보드': Dashboard, '실사 조정': AdjustPage, '품목': ItemsPage, '입고': InboundPage,
   BOM: BomPage, '생산': ProductionPage, '출고': ShipmentPage, '생산구역 반출': SendPage, '수불 이력': HistoryPage,
 };
@@ -28,19 +38,31 @@ export default function App() {
   // 다른 PC에서 바꾼 내용도 보이도록 탭을 옮길 때마다 새로 읽는다
   useEffect(() => { dispatch(refreshAll()); }, [dispatch, zone, tab]);
 
+  const allowed = ZONES[zone].tabs;
+  const group = Object.keys(GROUPS).find((g) => GROUPS[g].includes(tab));
+  const tabButton = (name, label, on) => (
+    <button key={label} className={on ? 'on' : ''} onClick={() => dispatch(setTab(name))}>{label}</button>
+  );
+
   return (
-    <>
+    <div className="layout">
+      <aside>
+        <h1>창고관리</h1>
+        <nav>
+          {Object.entries(GROUPS).map(([g, tabs]) => {
+            const first = tabs.find((t) => allowed.includes(t));
+            return first && tabButton(first, g, g === group);
+          })}
+        </nav>
+      </aside>
       <header>
-        <h1>창고 자재·완제품 관리</h1>
+        <div className="sub">
+          {GROUPS[group].filter((t) => allowed.includes(t)).map((t) => tabButton(t, t, t === tab))}
+        </div>
         <ZoneSelector />
       </header>
-      <nav>
-        {ZONES[zone].tabs.map((t) => (
-          <button key={t} className={t === tab ? 'on' : ''} onClick={() => dispatch(setTab(t))}>{t}</button>
-        ))}
-      </nav>
       <div className={bad ? 'message bad' : 'message'} role="status">{message}</div>
       <main><Page /></main>
-    </>
+    </div>
   );
 }

@@ -1,14 +1,17 @@
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { api } from '../../api/client';
 import { useAction } from '../../app/useAction';
 import Table from '../../components/Table';
+import { clear } from '../shipment/draftSlice';
 
 export default function Dashboard() {
   const { items, lowStock, lots } = useSelector((s) => s.data.dashboard);
   const { run, busy } = useAction();
-  const reset = () =>
-    window.confirm('모든 데이터를 지우고 테스트 데이터로 되돌릴까요?') &&
-    run(() => api.post('/test/reset'), '초기화했습니다');
+  const dispatch = useDispatch();
+  const reset = async () => {
+    if (!window.confirm('모든 데이터를 지우고 테스트 데이터로 되돌릴까요?')) return;
+    if (await run(() => api.post('/test/reset'), '초기화했습니다')) dispatch(clear());
+  };
 
   return (
     <>

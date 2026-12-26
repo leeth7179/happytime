@@ -35,7 +35,11 @@ public class BomService {
                     .orElseThrow(() -> new BusinessException("품목이 없습니다: " + line.childCode()));
             if (child.getKind() == ItemKind.FINISHED) throw new BusinessException("완제품은 하위 품목이 될 수 없습니다");
             if (!seen.add(child.getCode())) throw new BusinessException("하위 품목이 중복되었습니다");
-            bom.addLine(child, line.qty());
+            BaseUnit unit = line.baseUnit() == null ? BaseUnit.EA : line.baseUnit();
+            if (parent.unitSize(unit) == 0) {
+                throw new BusinessException("상위 품목에 " + unit + " 포장 단위가 없습니다");
+            }
+            bom.addLine(child, line.qty(), line.baseQty() == null ? BigDecimal.ONE : line.baseQty(), unit);
         }
         checkCycle(bom);
         deactivateOthers(parent);
@@ -46,6 +50,9 @@ public class BomService {
         Bom bom = find(id);
         if (bom.getParent().isDeleted() || bom.getLines().stream().anyMatch(l -> l.getChild().isDeleted())) {
             throw new BusinessException("삭제된 품목이 포함된 BOM입니다");
+        }
+        if (bom.getLines().stream().anyMatch(l -> bom.getParent().unitSize(l.getBaseUnit()) == 0)) {
+            throw new BusinessException("상위 품목에 없는 포장 단위가 기준인 BOM입니다");
         }
         checkCycle(bom);
         deactivateOthers(bom.getParent());
@@ -59,7 +66,7 @@ public class BomService {
     public BomDto.Tree tree(String code) {
         Item item = itemRepository.findByCode(code)
                 .orElseThrow(() -> new BusinessException("품목이 없습니다"));
-        return tree(item, BigDecimal.ONE, activeByParentId());
+        return tree(item, null, activeByParentId());
     }
 
     public Map<Long, Bom> activeByParentId() {
@@ -67,11 +74,14 @@ public class BomService {
                 .collect(Collectors.toMap(b -> b.getParent().getId(), b -> b));
     }
 
-    private BomDto.Tree tree(Item item, BigDecimal qty, Map<Long, Bom> boms) {
+    private BomDto.Tree tree(Item item, BomLine line, Map<Long, Bom> boms) {
         Bom bom = boms.get(item.getId());
         List<BomDto.Tree> children = bom == null ? List.of()
-                : bom.getLines().stream().map(l -> tree(l.getChild(), l.getQty(), boms)).toList();
-        return new BomDto.Tree(item.getCode(), item.getName(), qty, children);
+                : bom.getLines().stream().map(l -> tree(l.getChild(), l, boms)).toList();
+        return new BomDto.Tree(item.getCode(), item.getName(), item.getUnit(),
+                line == null ? BigDecimal.ONE : line.getQty(),
+                line == null ? BigDecimal.ONE : line.getBaseQty(),
+                line == null ? BaseUnit.EA : line.getBaseUnit(), children);
     }
 
     private void checkCycle(Bom bom) {

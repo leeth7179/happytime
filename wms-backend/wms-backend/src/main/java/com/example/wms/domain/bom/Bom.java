@@ -1,5 +1,6 @@
 package com.example.wms.domain.bom;
 
+import com.example.wms.domain.item.BaseUnit;
 import com.example.wms.domain.item.Item;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
@@ -26,7 +27,9 @@ public class Bom {
         this.version = version;
         this.active = true;
     }
-    public void addLine(Item child, BigDecimal qty) { lines.add(new BomLine(this, child, qty)); }
+    public void addLine(Item child, BigDecimal qty, BigDecimal baseQty, BaseUnit baseUnit) {
+        lines.add(new BomLine(this, child, qty, baseQty, baseUnit));
+    }
     public void activate() { active = true; }
     public void deactivate() { active = false; }
 }

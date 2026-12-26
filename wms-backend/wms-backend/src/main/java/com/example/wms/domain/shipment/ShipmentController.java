@@ -18,9 +18,22 @@ public class ShipmentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ShipmentDto.Response ship(@Valid @RequestBody ShipmentDto.Request req,
-                                     @RequestHeader("X-Zone") Zone zone) {
-        return shipmentService.ship(req, zone);
+    public ShipmentDto.Response reserve(@Valid @RequestBody ShipmentDto.Request req) {
+        return shipmentService.reserve(req);
+    }
+
+    @PutMapping("/{id}")
+    public ShipmentDto.Response update(@PathVariable Long id, @Valid @RequestBody ShipmentDto.Request req) {
+        return shipmentService.update(id, req);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) { shipmentService.delete(id); }
+
+    @PostMapping("/{id}/confirm")
+    public void confirm(@PathVariable Long id, @RequestHeader("X-Zone") Zone zone) {
+        shipmentService.confirm(id, zone);
     }
 
     @PostMapping("/{id}/cancel")

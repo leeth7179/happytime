@@ -24,7 +24,7 @@ com.example.wms
 ```
 
 ## API
-재고를 바꾸는 요청은 헤더 `X-Zone: MATERIAL | PRODUCTION | SHIPPING | ADMIN` 필요.
+재고를 바꾸는 요청은 헤더 `X-Zone: WAREHOUSE | PRODUCTION | ADMIN` 필요.
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
@@ -46,8 +46,11 @@ com.example.wms
 | GET, POST | /api/productions | 내역, 생산 완료 |
 | GET / POST | /api/productions/capacity, /preview | 가능 수량, 필요 자재 |
 | POST | /api/productions/{id}/cancel | 생산 취소 |
-| GET, POST | /api/shipments | 내역, 출고 |
-| POST | /api/shipments/{id}/cancel | 출고 취소 |
+| GET, POST | /api/shipments | 내역, 출고 예약 |
+| PUT, DELETE | /api/shipments/{id} | 예약 수정, 삭제 |
+| POST | /api/shipments/{id}/confirm | 출고 확정 |
+| POST | /api/shipments/{id}/cancel | 출고 취소 (관리자) |
+| POST | /api/productions/simulate | 단계별 부족 자재 |
 | POST | /api/test/reset | 테스트 데이터 초기화 |
 
 ## 요청 예시
@@ -56,7 +59,7 @@ POST /api/stock/inbound
 {"itemCode":"A001","qty":{"pallet":1,"box":2,"cases":null,"ea":5},"expiryDate":"2027-06-30","memo":"입고"}
 
 POST /api/shipments
-{"itemCode":"P001","qty":{"ea":1},"lot":"AUTO","destination":"납품처","note":""}
+{"destination":"납품처","note":"","lines":[{"itemCode":"P001","qty":{"ea":1},"lot":"AUTO"}]}
 
 POST /api/boms
 {"parentCode":"S001","lines":[{"childCode":"M001","qty":4}]}

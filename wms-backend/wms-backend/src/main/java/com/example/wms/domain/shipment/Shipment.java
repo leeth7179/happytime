@@ -10,37 +10,50 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.*;
 
+/** 출고장: 예약(RESERVED) → 확정(DONE) → 취소(CANCELED) */
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Shipment {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "item_id")
-    private Item item;
-    private BigDecimal qty;
     private String destination;
     private String note;
     @Enumerated(EnumType.STRING)
     private ShipmentStatus status;
     private LocalDateTime createdAt;
+    private LocalDateTime confirmedAt;
     private LocalDateTime canceledAt;
-    @OneToMany(mappedBy = "shipment", cascade = CascadeType.ALL)
-    private List<ShipmentLot> lots = new ArrayList<>();
+    @OneToMany(mappedBy = "shipment", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<ShipmentLine> lines = new ArrayList<>();
 
-    public Shipment(Item item, BigDecimal qty, String destination, String note) {
-        this.item = item;
-        this.qty = qty;
-        this.destination = destination == null ? "" : destination;
-        this.note = note == null ? "" : note;
-        this.status = ShipmentStatus.DONE;
-        this.createdAt = LocalDateTime.now();
+    public static Shipment reservation() {
+        Shipment s = new Shipment();
+        s.status = ShipmentStatus.RESERVED;
+        s.createdAt = LocalDateTime.now();
+        return s;
     }
 
-    public void addLot(LocalDate expiry, BigDecimal amount) { lots.add(new ShipmentLot(this, expiry, amount)); }
+    public void changeHeader(String destination, String note) {
+        this.destination = destination == null ? "" : destination.trim();
+        this.note = note == null ? "" : note.trim();
+    }
+
+    public void addLine(Item item, BigDecimal qty, LocalDate pickDate) {
+        lines.add(new ShipmentLine(this, item, qty, pickDate));
+    }
+
+    public void require(ShipmentStatus expected) {
+        if (status != expected) throw new BusinessException("이미 처리된 출고장입니다. 새로고침하세요");
+    }
+
+    public void confirm() {
+        status = ShipmentStatus.DONE;
+        confirmedAt = LocalDateTime.now();
+    }
 
     public void cancel() {
-        if (status == ShipmentStatus.CANCELED) throw new BusinessException("이미 취소되었습니다");
         status = ShipmentStatus.CANCELED;
         canceledAt = LocalDateTime.now();
     }

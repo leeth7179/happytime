@@ -18,6 +18,9 @@ public class AuthController {
 
     @PostMapping("/login")
     public Map<String, Object> login(@Valid @RequestBody LoginRequest req) {
+        if (req.zone() == Zone.MATERIAL || req.zone() == Zone.SHIPPING) {
+            throw new BusinessException("없어진 구역입니다");
+        }
         if (req.zone() == Zone.ADMIN && !adminPassword.equals(req.password())) {
             throw new BusinessException("비밀번호가 다릅니다");
         }

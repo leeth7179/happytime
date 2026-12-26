@@ -19,6 +19,11 @@ public class ProductionController {
     @GetMapping("/capacity")
     public List<ProductionDto.Capacity> capacity() { return productionService.capacity(); }
 
+    @PostMapping("/simulate")
+    public List<ProductionDto.SimRow> simulate(@Valid @RequestBody ProductionDto.Simulate req) {
+        return productionService.simulateRows(req);
+    }
+
     @PostMapping("/preview")
     public ProductionDto.Preview preview(@Valid @RequestBody ProductionDto.Request req) {
         return productionService.preview(req);

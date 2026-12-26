@@ -30,7 +30,7 @@ public class SeedService {
     }
 
     public void reset() {
-        for (String table : List.of("shipment_lot", "shipment", "production_material", "production",
+        for (String table : List.of("shipment_lot", "shipment_line", "shipment", "production_material", "production",
                 "bom_line", "bom", "stock_history", "wip_lot", "stock_lot", "item")) {
             jdbc.update("delete from " + table);
         }
@@ -62,6 +62,27 @@ public class SeedService {
         bom("P001", line("S001", 2), line("M003", 1), line("M002", 20));
         bom("B001", line("S002", 1));
         bom("S002", line("M201", 1));
+        fondue();
+    }
+
+    /** 포장 단위 기준 BOM 예시 (품목코드는 자동 생성) */
+    private void fondue() {
+        String product = create("퐁듀", ItemKind.FINISHED, "개", 0);
+        itemService.setPack(product, new ItemDto.Pack(10, 20, 50));
+        bom(product,
+                line(create("퐁듀용기", ItemKind.MATERIAL, "개", 20000), 1, 1, BaseUnit.EA),
+                line(create("퐁듀인케이스", ItemKind.MATERIAL, "개", 2000), 1, 1, BaseUnit.CASE),
+                line(create("퐁듀간지", ItemKind.MATERIAL, "장", 2000), 1, 1, BaseUnit.CASE),
+                line(create("퐁듀박스", ItemKind.MATERIAL, "개", 100), 1, 1, BaseUnit.BOX),
+                line(create("퐁듀필름", ItemKind.MATERIAL, "롤", 5), 1, 5000, BaseUnit.EA));
+    }
+
+    private String create(String name, ItemKind kind, String unit, long qty) {
+        String code = itemService.create(new ItemDto.Create(name, kind, unit, BigDecimal.ZERO, "")).code();
+        if (qty > 0) {
+            stockService.inbound(new StockDto.Inbound(code, PackQty.ofEa(qty), null, "초기 데이터"), Zone.ADMIN);
+        }
+        return code;
     }
 
     private void item(String code, String name, ItemKind kind, String unit, long safety, long qty) {
@@ -72,7 +93,11 @@ public class SeedService {
     }
 
     private BomDto.LineRequest line(String code, long qty) {
-        return new BomDto.LineRequest(code, BigDecimal.valueOf(qty));
+        return line(code, qty, 1, BaseUnit.EA);
+    }
+
+    private BomDto.LineRequest line(String code, long qty, long baseQty, BaseUnit unit) {
+        return new BomDto.LineRequest(code, BigDecimal.valueOf(qty), BigDecimal.valueOf(baseQty), unit);
     }
 
     private void bom(String parent, BomDto.LineRequest... lines) {

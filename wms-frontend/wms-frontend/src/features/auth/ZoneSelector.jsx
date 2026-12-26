@@ -15,7 +15,7 @@ export default function ZoneSelector() {
     try {
       await api.post('/auth/login', { zone, password });
       dispatch(enter(zone));
-      dispatch(setTab('대시보드'));
+      dispatch(setTab('재고 조회'));
       dispatch(say({ message: `${ZONES[zone].label}(으)로 들어왔습니다` }));
       setPassword('');
     } catch (error) {

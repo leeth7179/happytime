@@ -16,6 +16,10 @@ public final class ProductionDto {
     public record Need(String itemCode, String itemName, BigDecimal required, BigDecimal usable, BigDecimal shortage) {}
     public record Preview(BigDecimal qty, BigDecimal newQty, BigDecimal reusedQty, List<Need> materials) {}
 
+    public record Simulate(@NotBlank String itemCode, @NotNull PackQty qty) {}
+    public record SimRow(int depth, String itemCode, String itemName, String unit, BigDecimal required,
+                         BigDecimal have, BigDecimal shortage) {}
+
     /** now = 지금 재고로, total = 반제품까지 만들면 */
     public record Capacity(String itemCode, String itemName, long now, String nowLabel, long total, String totalLabel) {}
 

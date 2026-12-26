@@ -14,6 +14,10 @@ public interface BomRepository extends JpaRepository<Bom, Long> {
     @Query("select count(b) > 0 from Bom b left join b.lines l where b.parent.id = :id or l.child.id = :id")
     boolean existsUsing(@Param("id") Long itemId);
 
+    @Query("select count(l) > 0 from BomLine l where l.bom.parent.id = :id "
+            + "and l.baseUnit = com.example.wms.domain.item.BaseUnit.CASE")
+    boolean existsCaseBasis(@Param("id") Long parentId);
+
     @Query("select count(l) > 0 from BomLine l where l.bom.active = true and l.child.id = :id")
     boolean existsActiveWithChild(@Param("id") Long itemId);
 }

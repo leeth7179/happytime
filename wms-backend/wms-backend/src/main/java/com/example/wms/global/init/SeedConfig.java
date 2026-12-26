@@ -3,10 +3,12 @@ package com.example.wms.global.init;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Order(2)
 @RequiredArgsConstructor
 public class SeedConfig implements ApplicationRunner {
     private final SeedService seedService;

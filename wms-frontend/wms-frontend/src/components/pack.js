@@ -23,7 +23,7 @@ export function formatQty(item, value) {
   const parts = [];
   sizes(item).forEach((size, i) => {
     if (!size) return;
-    const count = i === 3 ? Math.round(left * 1000) / 1000 : Math.floor(left / size);
+    const count = i === 3 ? Math.round(left * 10000) / 10000 : Math.floor(left / size);
     if (count) { parts.push(count + UNIT_NAMES[i]); left -= count * size; }
   });
   return parts.join(' ') || '0개';
