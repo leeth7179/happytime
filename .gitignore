@@ -1,0 +1,4 @@
+# Project exclude paths
+/wms-backend/wms-backend/.gradle/
+/wms-backend/wms-backend/build/
+/wms-backend/wms-backend/build/classes/java/main/

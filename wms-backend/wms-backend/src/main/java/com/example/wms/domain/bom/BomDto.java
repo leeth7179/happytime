@@ -1,0 +1,26 @@
+package com.example.wms.domain.bom;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.util.List;
+
+public final class BomDto {
+    private BomDto() {}
+
+    public record LineRequest(@NotBlank String childCode,
+                              @NotNull @Positive @Digits(integer = 12, fraction = 3) BigDecimal qty) {}
+    public record Save(@NotBlank String parentCode, @NotEmpty List<@Valid LineRequest> lines) {}
+
+    public record Line(String childCode, String childName, BigDecimal qty) {}
+    public record Response(Long id, String parentCode, String parentName, int version, boolean active,
+                           List<Line> lines) {
+        public static Response from(Bom b) {
+            return new Response(b.getId(), b.getParent().getCode(), b.getParent().getName(), b.getVersion(),
+                    b.isActive(), b.getLines().stream()
+                    .map(l -> new Line(l.getChild().getCode(), l.getChild().getName(), l.getQty())).toList());
+        }
+    }
+
+    public record Tree(String code, String name, BigDecimal qty, List<Tree> children) {}
+}
