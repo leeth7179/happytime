@@ -35,7 +35,7 @@ public class StockService {
     /** 일괄 실사. 하나라도 실패하면 전부 취소 */
     public int adjust(StockDto.Adjust req, Zone zone) {
         var seen = new HashSet<String>();
-        int changed = 0;
+        var changes = new ArrayList<Runnable>();
         var rows = req.rows().stream().sorted(Comparator.comparing(StockDto.AdjustRow::itemCode)).toList();
         for (var row : rows) {
             Item item = itemService.lock(row.itemCode());
@@ -50,16 +50,18 @@ public class StockService {
             if (row.memo() == null || row.memo().isBlank()) {
                 throw new BusinessException(item.getName() + "의 사유를 입력하세요");
             }
-            if (diff.signum() > 0) {
-                mover.increase(item, expiry, diff, MovementType.ADJUST, zone, row.memo());
-            } else {
-                mover.decrease(item, diff.negate(), new LotSelection(expiry), false,
-                        MovementType.ADJUST, zone, row.memo());
-            }
-            changed++;
+            changes.add(() -> {
+                if (diff.signum() > 0) {
+                    mover.increase(item, expiry, diff, MovementType.ADJUST, zone, row.memo());
+                } else {
+                    mover.decrease(item, diff.negate(), new LotSelection(expiry), false,
+                            MovementType.ADJUST, zone, row.memo());
+                }
+            });
         }
-        if (changed == 0) throw new BusinessException("바뀐 수량이 없습니다");
-        return changed;
+        if (changes.isEmpty()) throw new BusinessException("바뀐 수량이 없습니다");
+        changes.forEach(Runnable::run);
+        return changes.size();
     }
 
     private BigDecimal positive(BigDecimal qty) {

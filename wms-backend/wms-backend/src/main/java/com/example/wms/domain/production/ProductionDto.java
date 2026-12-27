@@ -11,7 +11,8 @@ import java.util.List;
 public final class ProductionDto {
     private ProductionDto() {}
 
-    public record Request(@NotBlank String itemCode, @NotNull PackQty qty, LocalDate expiryDate) {}
+    public record Request(@NotBlank String itemCode, @NotNull PackQty qty, LocalDate expiryDate,
+                          @Size(max = 200) String memo) {}   // 자재 부족 시 필수
 
     public record Need(String itemCode, String itemName, BigDecimal required, BigDecimal usable, BigDecimal shortage) {}
     public record Preview(BigDecimal qty, BigDecimal newQty, BigDecimal reusedQty, List<Need> materials) {}
@@ -24,11 +25,11 @@ public final class ProductionDto {
     public record Capacity(String itemCode, String itemName, long now, String nowLabel, long total, String totalLabel) {}
 
     public record Response(Long id, LocalDateTime createdAt, String itemCode, String itemName, BigDecimal qty,
-                           String qtyLabel, BigDecimal reusedQty, LocalDate expiryDate, ProductionStatus status) {
+                           String qtyLabel, BigDecimal reusedQty, LocalDate expiryDate, String note, ProductionStatus status) {
         public static Response from(Production p) {
             return new Response(p.getId(), p.getCreatedAt(), p.getItem().getCode(), p.getItem().getName(),
                     p.getQty(), p.getItem().format(p.getQty()), p.getReusedQty(),
-                    Expiry.toApi(p.getExpiryDate()), p.getStatus());
+                    Expiry.toApi(p.getExpiryDate()), p.getNote(), p.getStatus());
         }
     }
 }

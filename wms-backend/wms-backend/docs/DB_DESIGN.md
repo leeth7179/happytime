@@ -33,3 +33,5 @@ erDiagram
 - 유통기한 없음은 `9999-12-31`로 저장하고 API에서는 `null`.
 - 품목은 논리 삭제, 취소는 행 삭제 없이 status 변경 + 반대 이력 추가.
 - 수량은 `DECIMAL(19,4)`. `schema.sql` 이후 변경분은 `global/init/SchemaMigration`이 적용.
+- `tank`: 식품 저장탱크 1~5번 (slot, item_id, capacity).
+- 부족 생산을 허용하므로 `item.stock_qty`와 '유통기한 없음' lot 은 음수가 될 수 있고, 새 재고가 들어오면 자동으로 메운다. `production.note`에 사유를 남긴다.

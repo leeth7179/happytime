@@ -10,7 +10,7 @@ import { addLine, clear, load, removeLine, setHeader } from './draftSlice';
 import { reservedQty } from './reserved';
 
 const today = () => new Date().toLocaleDateString('sv');
-const usable = (lots) => lots.filter((l) => !l.expiryDate || l.expiryDate >= today()).reduce((t, l) => t + l.qty, 0);
+const usable = (lots) => Math.max(0, lots.filter((l) => !l.expiryDate || l.expiryDate >= today()).reduce((t, l) => t + l.qty, 0));
 const lotLabel = (lot) => (lot === 'AUTO' ? '자동 (빠른 순)' : lot === 'NONE' ? '없음' : lot);
 
 export default function ShipmentPage() {

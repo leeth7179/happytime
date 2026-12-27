@@ -9,6 +9,7 @@ const URLS = {
   productions: '/productions',
   capacity: '/productions/capacity',
   shipments: '/shipments',
+  tanks: '/tanks',
 };
 
 /** 서버 데이터를 한 번에 새로 읽는다 (로컬 소규모 데이터 전제) */
@@ -28,7 +29,7 @@ const dataSlice = createSlice({
   name: 'data',
   initialState: {
     dashboard: { items: [], lowStock: [], lots: [] },
-    wip: [], boms: [], productions: [], capacity: [], shipments: [],
+    wip: [], boms: [], productions: [], capacity: [], shipments: [], tanks: [],
   },
   reducers: {},
   extraReducers: (builder) => {

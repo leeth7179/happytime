@@ -30,7 +30,7 @@ export function PackInputs({ item, value, onChange }) {
 export function lotsOf(item, lots) {
   const own = lots.filter((l) => l.itemCode === item.code);
   if (own.length) return own;
-  return item.stockQty > 0 ? [{ itemCode: item.code, expiryDate: null, qty: item.stockQty }] : [];
+  return item.stockQty !== 0 ? [{ itemCode: item.code, expiryDate: null, qty: item.stockQty }] : [];
 }
 
 export function LotSelect({ item, value, onChange }) {
@@ -39,7 +39,7 @@ export function LotSelect({ item, value, onChange }) {
   return (
     <select aria-label="유통기한" value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="AUTO">유통기한 자동 (빠른 순)</option>
-      {lotsOf(item, lots).map((l) => (
+      {lotsOf(item, lots).filter((l) => l.qty > 0).map((l) => (
         <option key={l.expiryDate ?? 'NONE'} value={l.expiryDate ?? 'NONE'}>
           {l.expiryDate ?? '유통기한 없음'} / {formatQty(item, l.qty)}
         </option>

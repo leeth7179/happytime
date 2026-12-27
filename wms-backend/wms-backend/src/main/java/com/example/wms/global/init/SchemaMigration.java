@@ -33,6 +33,17 @@ public class SchemaMigration implements ApplicationRunner {
         widen("shipment", "qty", "NULL");
         widen("shipment_lot", "qty", "NOT NULL");
 
+        // 자재가 부족해도 사유를 적고 생산하면 재고가 음수가 된다
+        dropConstraint("item", "ck_item_stock");
+        addColumn("production", "note", "VARCHAR(500) NOT NULL DEFAULT ''");
+        jdbc.execute("""
+                CREATE TABLE IF NOT EXISTS tank (
+                  slot     INT PRIMARY KEY,
+                  item_id  BIGINT        NULL,
+                  capacity DECIMAL(19,4) NOT NULL,
+                  FOREIGN KEY (item_id) REFERENCES item(id)
+                )""");
+
         // BOM 기준 수량/단위: qty 개를 상위 품목 base_qty [base_unit] 마다 사용
         addColumn("bom_line", "base_qty", "DECIMAL(19,4) NOT NULL DEFAULT 1");
         addColumn("bom_line", "base_unit", "VARCHAR(10) NOT NULL DEFAULT 'EA'");
@@ -83,6 +94,12 @@ public class SchemaMigration implements ApplicationRunner {
         if (info("data_type", table, column) == null) {
             jdbc.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
         }
+    }
+
+    private void dropConstraint(String table, String name) {
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.table_constraints "
+                + "WHERE table_schema = DATABASE() AND table_name = ? AND constraint_name = ?", Integer.class, table, name);
+        if (count != null && count > 0) jdbc.execute("ALTER TABLE " + table + " DROP CONSTRAINT " + name);
     }
 
     private void makeNullable(String table, String column, String type) {

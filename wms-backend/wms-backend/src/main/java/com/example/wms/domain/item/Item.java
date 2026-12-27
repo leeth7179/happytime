@@ -94,6 +94,7 @@ public class Item {
     /** 예: "2파레트 3박스 5개" */
     public String format(BigDecimal qty) {
         if (!hasPack()) return qty.stripTrailingZeros().toPlainString() + unit;
+        if (qty.signum() < 0) return "-" + format(qty.negate());
         String[] names = {"파레트", "박스", "케이스", "개"};
         long[] sizes = sizes();
         var parts = new ArrayList<String>();

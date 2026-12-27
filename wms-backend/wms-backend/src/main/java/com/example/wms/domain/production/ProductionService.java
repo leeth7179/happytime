@@ -10,6 +10,8 @@ import com.example.wms.global.error.BusinessException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,17 +69,30 @@ public class ProductionService {
         BigDecimal fresh = qty.subtract(reuse);
 
         Production production = new Production(target, bom, qty, reuse, expiry);
-        String memo = "BOM v" + bom.getVersion();
+        var needs = new LinkedHashMap<Item, BigDecimal>();
+        var shortages = new ArrayList<String>();
         for (BomLine line : bom.getLines()) {
             BigDecimal required = line.required(target, fresh);
             if (required.signum() == 0) continue;
             Item material = line.getChild();
-            mover.requireUsable(material, required);
-            for (LotQty part : mover.decrease(material, required, LotSelection.parse(null), true,
-                    MovementType.PRODUCE_CONSUME, zone, memo)) {
-                production.addMaterial(material, part.expiryDate(), part.qty());
+            needs.put(material, required);
+            BigDecimal shortage = required.subtract(mover.usableQty(material));
+            if (shortage.signum() > 0) {
+                shortages.add(material.getName() + " " + shortage.stripTrailingZeros().toPlainString() + material.getUnit());
             }
         }
+        String reason = req.memo() == null ? "" : req.memo().trim();
+        if (!shortages.isEmpty() && reason.isEmpty()) {
+            throw new BusinessException("자재 부족: " + String.join(", ", shortages)
+                    + ". 대체 자재 등 사유를 메모에 적고 다시 생산 완료를 누르면 부족분은 음수 처리됩니다");
+        }
+        String note = cut(Stream.of(reason, shortages.isEmpty() ? "" : "부족 " + String.join(", ", shortages))
+                .filter(x -> !x.isEmpty()).collect(Collectors.joining(" / ")));
+        production.changeNote(note);
+        String memo = cut(note.isEmpty() ? "BOM v" + bom.getVersion() : "BOM v" + bom.getVersion() + " / " + note);
+        needs.forEach((material, required) ->
+                mover.consumeAllowingShortage(material, required, MovementType.PRODUCE_CONSUME, zone, memo)
+                        .forEach(part -> production.addMaterial(material, part.expiryDate(), part.qty())));
         mover.increase(target, expiry, qty, MovementType.PRODUCE_COMPLETE, zone, memo);
         wipService.add(target, expiry, reuse.negate());
         return ProductionDto.Response.from(productionRepository.save(production));
@@ -186,6 +201,8 @@ public class ProductionService {
     }
 
     private final jakarta.persistence.EntityManager entityManager;
+
+    private String cut(String text) { return text.substring(0, Math.min(text.length(), 500)); }
 
     private Item find(String code) {
         return itemRepository.findByCode(code).filter(i -> !i.isDeleted())

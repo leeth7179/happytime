@@ -20,7 +20,7 @@ export default function StockPage() {
       const reserved = reservedQty(shipments, item.code);
       const onFloor = wip.filter((w) => w.itemCode === item.code).map((w) => w.qtyLabel).join(', ');
       const dated = lotsOf(item, dashboard.lots).filter((l) => l.expiryDate);
-      return { key: item.code, cells: [item.name, item.kindLabel, <b>{formatQty(item, item.stockQty)}</b>,
+      return { key: item.code, cells: [item.name, item.kindLabel, <b className={item.stockQty < 0 ? 'bad' : ''}>{formatQty(item, item.stockQty)}</b>,
         reserved ? formatQty(item, reserved) : '-', onFloor || '-',
         dated.length ? dated.map((l) => <div key={l.expiryDate}>{l.expiryDate} : {formatQty(item, l.qty)}</div>) : '-'] };
     });
@@ -33,6 +33,7 @@ export default function StockPage() {
         ))}
         <input placeholder="품명 검색" aria-label="품명 검색" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         <button className="go" onClick={() => setOpen(true)}>생산 가능 수량</button>
+        <a className="button" href="/api/stock/excel">재고 엑셀 받기</a>
       </div>
       <Table head={['품명', '구분', '재고', '출고 예약', '생산구역', '유통기한별']} rows={rows} empty="품목이 없습니다" />
       {open && <SimulateDialog onClose={() => setOpen(false)} />}

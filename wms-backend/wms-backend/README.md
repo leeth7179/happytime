@@ -51,6 +51,7 @@ com.example.wms
 | POST | /api/shipments/{id}/confirm | 출고 확정 |
 | POST | /api/shipments/{id}/cancel | 출고 취소 (관리자) |
 | POST | /api/productions/simulate | 단계별 부족 자재 |
+| GET, PUT | /api/tanks, /api/tanks/{slot} | 저장탱크 조회, 설정 (관리자) |
 | POST | /api/test/reset | 테스트 데이터 초기화 |
 
 ## 요청 예시

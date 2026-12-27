@@ -18,6 +18,7 @@ export const toPackQty = (qty) =>
   Object.fromEntries(UNIT_KEYS.map((k) => [k, qty[k] === '' || qty[k] == null ? null : Number(qty[k])]));
 
 export function formatQty(item, value) {
+  if (value < 0) return `-${formatQty(item, -value)}`;
   if (item.boxQty == null) return `${value}${item.unit}`;
   let left = value;
   const parts = [];

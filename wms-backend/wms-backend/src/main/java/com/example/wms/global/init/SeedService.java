@@ -31,7 +31,7 @@ public class SeedService {
 
     public void reset() {
         for (String table : List.of("shipment_lot", "shipment_line", "shipment", "production_material", "production",
-                "bom_line", "bom", "stock_history", "wip_lot", "stock_lot", "item")) {
+                "bom_line", "bom", "stock_history", "wip_lot", "stock_lot", "tank", "item")) {
             jdbc.update("delete from " + table);
         }
         seed();

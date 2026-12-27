@@ -24,6 +24,7 @@ public class Production {
     private BigDecimal qty;
     private BigDecimal reusedQty;
     private LocalDate expiryDate;
+    private String note = "";
     @Enumerated(EnumType.STRING)
     private ProductionStatus status;
     private LocalDateTime createdAt;
@@ -40,6 +41,8 @@ public class Production {
         this.status = ProductionStatus.DONE;
         this.createdAt = LocalDateTime.now();
     }
+
+    public void changeNote(String note) { this.note = note; }
 
     public void addMaterial(Item material, LocalDate expiry, BigDecimal amount) {
         materials.add(new ProductionMaterial(this, material, expiry, amount));

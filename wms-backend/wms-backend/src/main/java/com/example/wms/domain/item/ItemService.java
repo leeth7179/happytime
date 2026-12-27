@@ -69,7 +69,7 @@ public class ItemService {
     /** 이력 보존을 위한 논리 삭제 */
     public void delete(String code) {
         Item item = lock(code);
-        if (item.getStockQty().signum() > 0 || wipLotRepository.existsByItem(item)) {
+        if (item.getStockQty().signum() != 0 || wipLotRepository.existsByItem(item)) {
             throw new BusinessException("재고가 남아 있어 삭제할 수 없습니다");
         }
         if (bomRepository.existsActiveWithChild(item.getId())) {
